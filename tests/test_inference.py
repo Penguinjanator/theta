@@ -167,6 +167,22 @@ def test_vae_posterior_mean_inference_and_save(tmp_path) -> None:
     )
 
 
+def test_model_hub_load_requests_root_config(monkeypatch) -> None:
+    requested = []
+
+    def download(repo_id, filename, **kwargs):
+        requested.append((repo_id, filename))
+        return filename
+
+    monkeypatch.setattr("theta.modeling.hf_hub_download", download)
+    monkeypatch.setattr(
+        "transformers.PreTrainedModel.from_pretrained",
+        classmethod(lambda cls, *args, **kwargs: None),
+    )
+    ThetaModel.from_pretrained("weightspacelabs/test")
+    assert requested == [("weightspacelabs/test", "config.json")]
+
+
 def test_hub_load(tmp_path, monkeypatch) -> None:
     source = pipeline()
     source.save_pretrained(tmp_path)
